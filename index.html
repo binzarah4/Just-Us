@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.youtube.com; style-src 'unsafe-inline'; connect-src https://cdn.jsdelivr.net https://0.peerjs.com wss://0.peerjs.com; img-src data: blob:; media-src blob: mediastream: https:; frame-src https://www.youtube.com; worker-src blob:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.youtube.com; style-src 'unsafe-inline'; connect-src https://cdn.jsdelivr.net https://0.peerjs.com wss://0.peerjs.com; img-src data: blob:; media-src blob: mediastream: https:; frame-src https://www.youtube.com https://player.vimeo.com https://www.dailymotion.com https://geo.dailymotion.com https://archive.org https://player.bilibili.com; worker-src blob:; form-action 'none'; base-uri 'none'">
 <title>Just Us</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;color:#ffe9dc;background:radial-gradient(circle at 50% 30%,#2e170d,#0b0504 75%);min-height:100vh;text-align:center}
@@ -14,7 +14,7 @@ input{background:#fff5f0;color:#3a0d18;width:90%}button{background:#8e1f39;color
 #me{position:absolute;right:8px;top:8px;width:22%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:1px solid #d9a066;transform:scaleX(-1);background:#22080f}
 #shot{position:fixed;inset:0;z-index:5;overflow:auto;background:#0b0504f2;padding:16px}#pic{max-width:100%;max-height:75vh;border-radius:14px}
 #letter{background:#f6e8d5;color:#4a1a14;border-radius:6px;padding:18px;font-style:italic;transform:rotate(-1deg)}
-.screen{aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}.screen iframe,#mv{width:100%;height:100%;border:0}#mv{aspect-ratio:auto;border-radius:0;box-shadow:none;filter:none;object-fit:contain;background:#000}#open{color:#ffd48a;font-size:18px}
+.screen{aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}#emb.hide{display:none}.screen iframe,#mv{width:100%;height:100%;border:0}#mv{aspect-ratio:auto;border-radius:0;box-shadow:none;filter:none;object-fit:contain;background:#000}#open{color:#ffd48a;font-size:18px}
 .hide{display:none}.petal{position:fixed;top:-30px;pointer-events:none;animation:d linear forwards}@keyframes d{to{transform:translateY(110vh) rotate(360deg)}}
 </style></head><body><main>
 <h1>Just Us 🌹</h1>
@@ -34,7 +34,7 @@ input{background:#fff5f0;color:#3a0d18;width:90%}button{background:#8e1f39;color
 <button data-tab="dinner" class="on">🕯️ Dinner</button><button data-tab="movie">🎬 Movie</button><button data-tab="song">🎤 Karaoke</button>
 <p id="hint">Make a wish and blow into your mic to put out the candle.</p>
 <section id="player" class="hide">
-<div class="screen"><div id="yt"></div><video id="mv" class="hide" controls playsinline></video></div>
+<div class="screen"><div id="yt"></div><video id="mv" class="hide" controls playsinline></video><iframe id="emb" class="hide" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
 <input id="link" placeholder="Paste a movie link (https://)"><button id="load">Play for both of us</button>
 <br><button id="sync">Sync him/her to me</button>
 <p id="site" class="hide"><a id="open" target="_blank" rel="noopener noreferrer">🎬 Open the movie page</a><br><button id="count">Start 3-2-1</button></p>
@@ -67,9 +67,18 @@ const go=()=>{if(Math.abs(mv.currentTime-m.time)>1.5)mv.currentTime=m.time;m.pla
 if(m.vid!==vid){vid=m.vid;mv.src=vid;mv.onloadedmetadata=()=>{quiet=Date.now()+1500;go()}}else go()}
 ["play","pause","seeked"].forEach(n=>mv.addEventListener(n,()=>{if(Date.now()<quiet||!isFile(vid))return;send(state(!mv.paused))}));
 mv.onerror=()=>say("That video link can't play here. Try another one.");
-function site(u){if(!/^https:\/\//.test(u))return;$("open").href=u;$("site").classList.remove("hide");say("Movie page: "+new URL(u).hostname)}
+const OK=/^https:\/\/(player\.vimeo\.com\/video\/|www\.dailymotion\.com\/embed\/video\/|archive\.org\/embed\/|player\.bilibili\.com\/player\.html\?)/;
+function toEmbed(u){const p=u.pathname,host=u.hostname.replace(/^www\./,"");let m;
+if(host==="vimeo.com"&&(m=p.match(/^\/(\d+)(?:\/(\w+))?/)))return "https://player.vimeo.com/video/"+m[1]+(m[2]?"?h="+m[2]:"");
+if(host==="dailymotion.com"&&(m=p.match(/^\/video\/(\w+)/))||host==="dai.ly"&&(m=p.match(/^\/(\w+)/)))return "https://www.dailymotion.com/embed/video/"+m[1];
+if(host==="bilibili.com"&&(m=p.match(/^\/video\/(BV\w+)/)))return "https://player.bilibili.com/player.html?bvid="+m[1]+"&page="+(parseInt(u.searchParams.get("p"))||1)+"&autoplay=0";
+if(host==="archive.org"&&(m=p.match(/^\/details\/([\w.\-]+)/)))return "https://archive.org/embed/"+m[1]}
+function noEmbed(){const e=$("emb");e.classList.add("hide");e.removeAttribute("src");$("open").classList.remove("hide")}
+function embed(src){if(!OK.test(src))return;if(ready)player.pauseVideo();mv.pause();vid="";screenFor(false);const y=$("yt");if(y)y.classList.add("hide");
+$("emb").src=src;$("emb").classList.remove("hide");$("open").classList.add("hide");$("site").classList.remove("hide");say("Both tap Start 3-2-1, then press play together.")}
+function site(u){noEmbed();if(!/^https:\/\//.test(u))return;$("open").href=u;$("site").classList.remove("hide");say("Movie page: "+new URL(u).hostname)}
 function countdown(){let n=3;const t=()=>{say(n?"Press play in… "+n:"▶️ PLAY now!");if(n--)setTimeout(t,1000)};t()}
-function apply(m){if(isFile(m.vid))return applyFile(m);screenFor(false);mv.pause();if(!ready){pending=m;makePlayer();return}quiet=Date.now()+1500;
+function apply(m){noEmbed();$("site").classList.add("hide");if(isFile(m.vid))return applyFile(m);screenFor(false);mv.pause();if(!ready){pending=m;makePlayer();return}quiet=Date.now()+1500;
 if(m.vid!==vid){vid=m.vid;m.playing?player.loadVideoById(vid,m.time):player.cueVideoById(vid,m.time);return}
 if(Math.abs(player.getCurrentTime()-m.time)>1.5)player.seekTo(m.time,true);
 m.playing?player.playVideo():player.pauseVideo()}
@@ -77,6 +86,7 @@ $("load").onclick=()=>{const link=$("link").value.trim();const m=link.match(/(?:
 let u;try{u=new URL(link)}catch(e){}
 if(!u||u.protocol!=="https:")return say("Please paste a full link starting with https://");
 if(m||/\.(mp4|webm|m4v|ogv|mov|m3u8)$/i.test(u.pathname)){$("site").classList.add("hide");const msg={t:"video",vid:m?m[1]:u.href,time:0,playing:true};apply(msg);send(msg)}
+else if(toEmbed(u)){const src=toEmbed(u);embed(src);send({t:"embed",url:src})}
 else{site(u.href);send({t:"site",url:u.href})}};
 $("count").onclick=()=>{send({t:"count"});countdown()};
 $("sync").onclick=()=>{if(vid&&(isFile(vid)||ready))send(state(isFile(vid)?!mv.paused:player.getPlayerState()===1))};
@@ -98,7 +108,7 @@ $("save").onclick=async()=>{if(navigator.canShare&&navigator.canShare({files:[ph
 $("close").onclick=()=>{$("shot").classList.add("hide");URL.revokeObjectURL(url);url=photo=null;$("pic").removeAttribute("src")};
 $("kiss").onclick=()=>{petals();send({t:"love"})};
 function wire(c){conn=c;c.on("open",()=>{say("You're together ❤️");petals();if(vid&&(isFile(vid)||ready))send(state(isFile(vid)?!mv.paused:player.getPlayerState()===1))});
-c.on("data",m=>{if(m.t==="love")petals();if(m.t==="site"){tab("movie");site(String(m.url))}if(m.t==="count")countdown();if(m.t==="snap")say("📸 Your love took a photo");if(m.t==="cake"){cake(m.on);if(!m.on)petals()}if(m.t==="tab")tab(m.n);if(m.t==="video"){if($("player").classList.contains("hide"))tab("movie");apply(m)}});
+c.on("data",m=>{if(m.t==="love")petals();if(m.t==="site"){tab("movie");site(String(m.url))}if(m.t==="count")countdown();if(m.t==="embed"){tab("movie");embed(String(m.url))}if(m.t==="snap")say("📸 Your love took a photo");if(m.t==="cake"){cake(m.on);if(!m.on)petals()}if(m.t==="tab")tab(m.n);if(m.t==="video"){if($("player").classList.contains("hide"))tab("movie");apply(m)}});
 c.on("close",()=>say("Connection dropped. Refresh to come back."))}
 function show(call){call.on("stream",s=>{$("you").srcObject=s;$("you").play().catch(()=>{})})}
 function host(){peer=new Peer(roomId);
