@@ -7,7 +7,7 @@ A private virtual date page for two.
 3. Open `https://YOURUSERNAME.github.io/REPOSITORY/` and send him the link.
 
 ## How to join
-Both open the link, type the same secret word (long and hard to guess) and allow camera and mic. Use headphones.
+Both open the **private link** (the one ending in `#` and a code), then enter your own word. Keep the link and words private. Use headphones.
 
 ## What happens when
 | You do | What happens |
@@ -40,4 +40,4 @@ Both open the link, type the same secret word (long and hard to guess) and allow
 - YouTube, GitHub and the script hosts see normal visit information.
 - Saved photos stay on your phone **unless iCloud or Google Photos backup is on**. Turn backup off if you want them only on the phone.
 - The website cannot stop the other person from screenshotting or screen recording.
-- Anyone who learns the secret word could try to join. Don't share it.
+- Anyone with the private link and a word could join. The words are visible in the page code, so the link is what keeps others out.
